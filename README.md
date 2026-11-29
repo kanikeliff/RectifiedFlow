@@ -234,7 +234,15 @@ python -m toy_2d.eval_initial_time
 
 The results and evaluation settings are saved to `toy_2d/runs/metrics/initial_time.json`. Train and evaluate both 2-RF variants in the same Python environment.
 
+To check the comparison across training seeds, run:
+
+```bash
+python -m toy_2d.seed_sweep
+```
+
+This trains both variants with five paired seed pairs, (42, 43), (1, 2), (3, 4), (5, 6), and (7, 8), on the same reflow pairs. It checks that (42, 43) reproduces `initial_time.json`, then reports the mean, standard deviation, range, and number of improved seeds for each metric change. Results are saved to `toy_2d/runs/metrics/initial_time_seeds.json`.
+
 ### Contributions
 
 - **Berkay Aydin:** data generation (`make_data.py`), velocity model and training objective (`rectified_flow.py`), Euler sampler (`euler.py`), 1-RF baseline (`train_1rf.py`), and the `t=0` training option (`initial_time_fraction`, `--initial-time-fraction`, `--output`).
-- **Elif Kanik:** 1-RF checkpoint check (`check_1rf.py`), reflow pairs and 2-RF training (`train_2rf.py`), SW1 and straightness evaluation (`eval_sw1.py`, `eval_straightness.py`), figures (`make_figures.py`), and the initial-time comparison (`eval_initial_time.py`).
+- **Elif Kanik:** 1-RF checkpoint check (`check_1rf.py`), reflow pairs and 2-RF training (`train_2rf.py`), SW1 and straightness evaluation (`eval_sw1.py`, `eval_straightness.py`), figures (`make_figures.py`), and the initial-time comparison and seed sweep (`eval_initial_time.py`, `seed_sweep.py`).
