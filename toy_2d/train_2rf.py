@@ -3,6 +3,7 @@
 Run from the repository root, after train_1rf:
     python -m toy_2d.train_2rf
 """
+import argparse
 import json
 import platform
 from pathlib import Path
@@ -22,6 +23,22 @@ CHECK_SUBSET = 512           # first rows of the training split
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Train a 2D reflow model.")
+    parser.add_argument("--initial-time-fraction", type=float, default=0.0)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+
+    fraction = args.initial_time_fraction
+    if not 0.0 <= fraction <= 1.0:
+        parser.error("--initial-time-fraction must be between 0 and 1.")
+    if fraction and args.output is None:
+        parser.error("--output is required for a modified run to preserve the baseline.")
+
+    baseline_dir = RUNS / "2rf"
+    out = args.output or baseline_dir
+    if fraction and out.resolve() == baseline_dir.resolve():
+        parser.error("Choose a different output directory from the standard 2-RF run.")
+
     torch.set_num_threads(2)
     teacher, teacher_settings = load_velocity(RUNS / "1rf" / "checkpoint.pt")
     with np.load(RUNS / "data" / "train.npz", allow_pickle=False) as data:
@@ -69,15 +86,16 @@ def main():
     model = VelocityMLP(width=MODEL_WIDTH)
     print(f"Training 2-RF on {len(x0_train)} reflow pairs for {TRAINING['updates']} updates.",
           flush=True)
-    losses = fit_velocity(model, x0_train, x1_hat, **TRAINING)
+    training = {**TRAINING, "initial_time_fraction": fraction}
+    print(f"Explicit t=0 rows per batch: {int(TRAINING['batch_size'] * fraction)}")
+    losses = fit_velocity(model, x0_train, x1_hat, **training)
     if not np.isfinite(losses).all():
         raise RuntimeError("Training produced a non-finite loss.")
 
-    out = RUNS / "2rf"
     out.mkdir(parents=True, exist_ok=True)
     settings = {
         "model": {"width": MODEL_WIDTH, "seed": MODEL_SEED},
-        "training": TRAINING,
+        "training": training,
         "pairs": "toy_2d/runs/reflow/pairs.npz",
         "reflow": reflow_settings,
         "euler_steps": list(EULER_STEPS),
