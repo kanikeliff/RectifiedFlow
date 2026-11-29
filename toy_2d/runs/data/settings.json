@@ -1,0 +1,15 @@
+{
+  "moons_noise": 0.05,
+  "splits": {
+    "train": {
+      "count": 8192,
+      "gaussian_seed": 101,
+      "moons_seed": 102
+    },
+    "eval": {
+      "count": 2048,
+      "gaussian_seed": 201,
+      "moons_seed": 202
+    }
+  }
+}

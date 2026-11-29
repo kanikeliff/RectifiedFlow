@@ -1,0 +1,40 @@
+{
+  "teacher_checkpoint": "toy_2d/runs/1rf/checkpoint.pt",
+  "teacher_steps": 200,
+  "teacher_step_check": {
+    "subset_size": 512,
+    "compared_steps": [
+      100,
+      200
+    ],
+    "gap": {
+      "mean": 0.0047138771042227745,
+      "median": 0.004288588650524616,
+      "p95": 0.007258586119860411,
+      "max": 0.007815481163561344
+    }
+  },
+  "pairing_check": {
+    "same_rows_max_diff": 1.1920928955078125e-07,
+    "shifted_rows_max_diff": 1.7473227977752686
+  },
+  "source": "training split only (runs/data/train.npz x0); eval points not used",
+  "num_pairs": 8192,
+  "data": {
+    "moons_noise": 0.05,
+    "splits": {
+      "train": {
+        "count": 8192,
+        "gaussian_seed": 101,
+        "moons_seed": 102
+      },
+      "eval": {
+        "count": 2048,
+        "gaussian_seed": 201,
+        "moons_seed": 202
+      }
+    }
+  },
+  "python": "3.13.5",
+  "torch": "2.15.0"
+}

@@ -1,0 +1,95 @@
+{
+  "comparison": "modified 2-RF minus standard 2-RF; negative change = improvement",
+  "settings": {
+    "standard_checkpoint": "toy_2d/runs/2rf/checkpoint.pt",
+    "modified_checkpoint": "toy_2d/runs/2rf_initial/checkpoint.pt",
+    "teacher_checkpoint": "toy_2d/runs/1rf/checkpoint.pt",
+    "initial_time_fraction": 0.25,
+    "t0_rows_per_batch": 64,
+    "batch_size": 256,
+    "euler_steps": [
+      1,
+      2,
+      5,
+      20
+    ],
+    "teacher_steps": 200,
+    "straightness_fine_steps": 100,
+    "sw1_directions": 512,
+    "sw1_projection_seed": 0,
+    "num_eval_points": 2048,
+    "platform": "macOS-15.7.5-arm64-arm-64bit-Mach-O",
+    "python": "3.13.5",
+    "torch": "2.15.0",
+    "trained_with": {
+      "python": "3.13.5",
+      "torch": "2.15.0"
+    }
+  },
+  "per_steps": [
+    {
+      "steps": 1,
+      "sw1": {
+        "standard": 0.08135409507165065,
+        "modified": 0.07161930359293159,
+        "change": -0.009734791478719057
+      },
+      "teacher_rmse": {
+        "standard": 0.07706057280302048,
+        "modified": 0.04056438431143761,
+        "change": -0.03649618849158287
+      }
+    },
+    {
+      "steps": 2,
+      "sw1": {
+        "standard": 0.07337773004280539,
+        "modified": 0.07327174482786099,
+        "change": -0.0001059852149443985
+      },
+      "teacher_rmse": {
+        "standard": 0.02982843481004238,
+        "modified": 0.02438785322010517,
+        "change": -0.00544058158993721
+      }
+    },
+    {
+      "steps": 5,
+      "sw1": {
+        "standard": 0.0731083231352689,
+        "modified": 0.07448863303245808,
+        "change": 0.0013803098971891803
+      },
+      "teacher_rmse": {
+        "standard": 0.01723955199122429,
+        "modified": 0.016925957053899765,
+        "change": -0.0003135949373245239
+      }
+    },
+    {
+      "steps": 20,
+      "sw1": {
+        "standard": 0.07344255310723281,
+        "modified": 0.07541063646762446,
+        "change": 0.0019680833603916426
+      },
+      "teacher_rmse": {
+        "standard": 0.018324485048651695,
+        "modified": 0.020162736997008324,
+        "change": 0.0018382519483566284
+      }
+    }
+  ],
+  "straightness": {
+    "S": {
+      "standard": 0.0030766534619033337,
+      "modified": 0.003119643311947584,
+      "change": 4.298985004425049e-05
+    },
+    "S_relative": {
+      "standard": 0.0038364758139164644,
+      "modified": 0.0038979768004939823,
+      "change": 6.150098657751795e-05
+    }
+  }
+}

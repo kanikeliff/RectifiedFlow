@@ -1,0 +1,15 @@
+{
+  "estimator": "mean over 100 Euler steps and 2048 eval points of ||v_k - (z_end - z_start)||^2",
+  "fine_steps": 100,
+  "num_points": 2048,
+  "results": {
+    "1rf": {
+      "S": 0.5584218502044678,
+      "S_relative": 0.6887513246611753
+    },
+    "2rf": {
+      "S": 0.0030766534619033337,
+      "S_relative": 0.0038364758139164644
+    }
+  }
+}
