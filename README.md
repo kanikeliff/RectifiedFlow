@@ -194,3 +194,47 @@ If you use the code or our work is related to yours, please cite us:
 
 ## Thanks
 A Large portion of this codebase is built upon [Score SDE](https://github.com/yang-song/score_sde_pytorch).
+
+## CS 436/536 Final Project: 2D Rectified Flow (`toy_2d/`)
+
+Elif Kanik and Berkay Aydin. A 2D Gaussian-to-two-moons experiment comparing 1-RF, standard 2-RF, and 2-RF trained with extra examples at `t=0`.
+
+### Requirements
+
+Python 3 with `numpy`, `torch`, `scikit-learn`, and `matplotlib`. Everything runs on CPU.
+
+### Run the experiment
+
+Run from the repository root, in order. Each step writes its outputs under `toy_2d/runs/`.
+
+```bash
+python toy_2d/make_data.py                     # training and evaluation data
+python -m toy_2d.train_1rf                     # 1-RF teacher
+python -m toy_2d.check_1rf                     # 1-RF checkpoint check
+python -m toy_2d.train_2rf                     # reflow pairs + standard 2-RF -> runs/2rf/
+python toy_2d/eval_sw1.py                      # SW1, 1-RF vs 2-RF
+python -m toy_2d.eval_straightness             # straightness, 1-RF vs 2-RF
+python -m toy_2d.make_figures                  # results table and figures
+```
+
+### Initial-time experiment
+
+Modified 2-RF assigns 64 of the 256 examples in each batch to `t=0`, because one-step Euler queries the model only at `t=0`. All other settings (teacher, pairs, architecture, optimizer, seeds, updates) match standard 2-RF.
+
+```bash
+python -m toy_2d.train_2rf --initial-time-fraction 0.25 --output toy_2d/runs/2rf_initial
+python -m toy_2d.eval_initial_time
+```
+
+`eval_initial_time` checks that both runs share the same held-out starts, reference, and settings apart from `initial_time_fraction`. It then reports modified − standard (negative = improvement) for:
+
+- SW1 to the two-moons reference at 1, 2, 5, and 20 Euler steps
+- paired endpoint RMSE to the 1-RF teacher (200 Euler steps) from the same starts
+- straightness S on the same 100-step Euler grid for both models
+
+The results and evaluation settings are saved to `toy_2d/runs/metrics/initial_time.json`. Train and evaluate both 2-RF variants in the same Python environment.
+
+### Contributions
+
+- **Berkay Aydin:** data generation (`make_data.py`), velocity model and training objective (`rectified_flow.py`), Euler sampler (`euler.py`), 1-RF baseline (`train_1rf.py`), and the `t=0` training option (`initial_time_fraction`, `--initial-time-fraction`, `--output`).
+- **Elif Kanik:** 1-RF checkpoint check (`check_1rf.py`), reflow pairs and 2-RF training (`train_2rf.py`), SW1 and straightness evaluation (`eval_sw1.py`, `eval_straightness.py`), figures (`make_figures.py`), and the initial-time comparison (`eval_initial_time.py`).
