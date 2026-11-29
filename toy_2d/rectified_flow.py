@@ -24,11 +24,18 @@ def velocity_loss(model, x0, x1, t):
     return nn.functional.mse_loss(predicted_velocity, target_velocity)
 
 
-def fit_velocity(model, x0, x1, *, updates, batch_size=256, lr=1e-3, seed=42):
+def fit_velocity(
+    model, x0, x1, *, updates, batch_size=256, lr=1e-3, seed=42,
+    initial_time_fraction=0.0,
+):
     """Train on paired CPU tensors of shape (num_points, 2)."""
     if x0.shape != x1.shape or x0.ndim != 2 or x0.shape[1] != 2 or len(x0) == 0:
         raise ValueError("x0 and x1 must have the same nonempty shape (N, 2).")
 
+    if not 0.0 <= initial_time_fraction <= 1.0:
+        raise ValueError("initial_time_fraction must be between 0 and 1.")
+
+    initial_count = int(batch_size * initial_time_fraction)
     generator = torch.Generator().manual_seed(seed)
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     model.train()
@@ -37,6 +44,9 @@ def fit_velocity(model, x0, x1, *, updates, batch_size=256, lr=1e-3, seed=42):
     for _ in range(updates):
         indices = torch.randint(len(x0), (batch_size,), generator=generator)
         t = torch.rand((batch_size, 1), generator=generator, dtype=x0.dtype)
+
+        # Draw all times first so paired runs use the same random stream.
+        t[:initial_count] = 0.0
 
         optimizer.zero_grad()
         loss = velocity_loss(model, x0[indices], x1[indices], t)
