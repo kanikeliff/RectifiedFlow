@@ -1,3 +1,81 @@
+# Can a better first move improve one-step Rectified Flow?
+
+**Berkay Aydın and Elif Kanık**
+CS 436/536 · Introduction to Machine Learning · Binghamton University
+
+A flow model can generate a sample by taking several small steps and updating its direction along the way. If it gets only one step, its first prediction determines where it lands. Our final project asks whether practicing that first prediction more often during training improves one-step generation.
+
+[Original paper](https://arxiv.org/abs/2209.03003) · [Authors’ repository](https://github.com/gnobitab/RectifiedFlow) · [Our implementation](toy_2d/) · [Evaluation results](toy_2d/runs/metrics/)
+
+## What is the two-moons experiment?
+
+Each input is a random point in a plane. Thousands of inputs drawn from a standard Gaussian distribution form a cloud around the origin. Our target distribution has a different shape: its points lie along two crescent-shaped arcs. A generated sample is one point. When we plot many generated samples together, we want them to fill both crescents and leave the gap between them relatively empty.
+
+We chose this task because we can see where the points land and measure two things separately: how well the whole cloud matches the target, and how closely each point follows the mapping learned by the first model.
+
+## Hypothesis and design
+
+**Hypothesis.** At the same training budget, assigning 25% of each batch to the start of the motion will give 2-Rectified Flow a lower one-step sliced Wasserstein-1 distance to the target moons than standard 2-Rectified Flow.
+
+1. **Train the first model (1-RF).** We paired 8,192 Gaussian starts with independently sampled target points. Given a position and a time along the line joining a pair, a small neural network learned to predict the displacement from start to target.
+2. **Build the reflow training pairs.** We froze 1-RF and used it as a teacher. From each training start, we followed its predictions for 200 small Euler steps and saved the endpoint. Each start stayed paired with its own teacher endpoint.
+3. **Change one training setting.** Both second models (2-RF) learned from those same pairs. Standard 2-RF drew all 256 training times per batch uniformly. Our modified version set 64 times to exactly zero and kept the other 192 random draws. Time zero means the beginning of a point’s trip. We chose it because one-step Euler queries the model only there.
+4. **Evaluate on shared inputs.** Both versions used the same architecture, optimizer, 3,000 updates, 2,048 held-out starts, and independent two-moons reference. We compared 1, 2, 5, and 20 Euler steps across five paired training seeds. We reran the complete 2D experiment on one MacBook Pro CPU.
+
+## Results
+
+These are the main run’s results (seeds 42 and 43). **SW1** measures how closely the generated cloud matches the target distribution. **Teacher-endpoint RMSE** measures how far each point lands from the teacher’s endpoint for that same start. Lower values are better in all four columns.
+
+| Euler steps | Standard SW1 | Modified SW1 | Standard teacher RMSE | Modified teacher RMSE |
+| ---: | ---: | ---: | ---: | ---: |
+| 1  | 0.0814 | 0.0716 | 0.0771 | 0.0406 |
+| 2  | 0.0734 | 0.0733 | 0.0298 | 0.0244 |
+| 5  | 0.0731 | 0.0745 | 0.0172 | 0.0169 |
+| 20 | 0.0734 | 0.0754 | 0.0183 | 0.0202 |
+
+**At one step**, the modified model improved both measures in all five paired runs. The mean reductions were 0.0058 in SW1 and 0.0294 in teacher-endpoint RMSE. **At twenty steps**, SW1 improved in three of five runs, while teacher-endpoint error increased in all five. The straightness score did not improve in any pair. For this dataset and teacher, the evidence supports giving the first move extra training weight when the sampling budget is one step.
+
+[Main comparison](toy_2d/runs/metrics/initial_time.json) · [Five-seed results](toy_2d/runs/metrics/initial_time_seeds.json) · [1-RF and standard 2-RF baseline](toy_2d/runs/metrics/sw1.json)
+
+## CIFAR-10 checkpoint evaluation
+
+We also checked the paper’s one-step result on real images using the authors’ released checkpoints. On an RTX 4090 Laptop GPU, we generated 2,048 CIFAR-10 images per checkpoint. One-step Fréchet Inception Distance (FID) fell from 381.24 for 1-RF to 24.75 for standard 2-RF. The paper reports 378 and 12.21, respectively. We reproduced the ordering. Our evaluation did not isolate the reason for the numerical gap. The 25% time-zero change was tested in the separate two-moons experiment.
+
+## Reproduce the 2D runs
+
+Run from the repository root on the `elif/initial-time-evaluation` branch. Our Mac CPU rerun used Python 3.14.4. The scripts write checkpoints, metrics, and figures under `toy_2d/runs/`, so use a fresh clone to keep previous outputs.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install torch==2.15.0 numpy==2.5.5 scikit-learn==1.9.1 matplotlib==3.11.2
+export MPLBACKEND=Agg
+
+python toy_2d/make_data.py
+python -m toy_2d.train_1rf
+python -m toy_2d.check_1rf
+
+python -m toy_2d.train_2rf
+python -m toy_2d.train_2rf --initial-time-fraction 0.25 --output toy_2d/runs/2rf_initial
+
+python -m toy_2d.eval_sw1
+python -m toy_2d.eval_straightness
+python -m toy_2d.eval_initial_time
+python -m toy_2d.seed_sweep
+python -m toy_2d.make_figures
+```
+
+The checkpoint check should print `PASS`. Standard training reports `0` explicit time-zero rows per batch, and modified training reports `64`. The seed sweep prints the change in each metric and the number of paired runs that improved.
+
+## Team contributions
+
+- **Berkay Aydın ([@Berkayaydinn](https://github.com/Berkayaydinn))** implemented the data generator, velocity network and loss, Euler sampler, 1-RF baseline, and time-zero training option. He evaluated the CIFAR-10 checkpoints and reran the complete 2D experiment on his MacBook Pro.
+- **Elif Kanık ([@kanikeliff](https://github.com/kanikeliff))** implemented the checkpoint check, teacher-pair generation and 2-RF training, distribution and trajectory metrics, evaluation figures, and paired seed sweep. She compared the standard and modified models across sampling budgets.
+
+---
+
+## Original Rectified Flow README
+
 # Rectified Flow
 
 This is the official implementation of ICLR2023 Spotlight paper 
@@ -194,55 +272,3 @@ If you use the code or our work is related to yours, please cite us:
 
 ## Thanks
 A Large portion of this codebase is built upon [Score SDE](https://github.com/yang-song/score_sde_pytorch).
-
-## CS 436/536 Final Project: 2D Rectified Flow (`toy_2d/`)
-
-Elif Kanik and Berkay Aydin. A 2D Gaussian-to-two-moons experiment comparing 1-RF, standard 2-RF, and 2-RF trained with extra examples at `t=0`.
-
-### Requirements
-
-Python 3 with `numpy`, `torch`, `scikit-learn`, and `matplotlib`. Everything runs on CPU.
-
-### Run the experiment
-
-Run from the repository root, in order. Each step writes its outputs under `toy_2d/runs/`.
-
-```bash
-python toy_2d/make_data.py                     # training and evaluation data
-python -m toy_2d.train_1rf                     # 1-RF teacher
-python -m toy_2d.check_1rf                     # 1-RF checkpoint check
-python -m toy_2d.train_2rf                     # reflow pairs + standard 2-RF -> runs/2rf/
-python toy_2d/eval_sw1.py                      # SW1, 1-RF vs 2-RF
-python -m toy_2d.eval_straightness             # straightness, 1-RF vs 2-RF
-python -m toy_2d.make_figures                  # results table and figures
-```
-
-### Initial-time experiment
-
-Modified 2-RF assigns 64 of the 256 examples in each batch to `t=0`, because one-step Euler queries the model only at `t=0`. All other settings (teacher, pairs, architecture, optimizer, seeds, updates) match standard 2-RF.
-
-```bash
-python -m toy_2d.train_2rf --initial-time-fraction 0.25 --output toy_2d/runs/2rf_initial
-python -m toy_2d.eval_initial_time
-```
-
-`eval_initial_time` checks that both runs share the same held-out starts, reference, and settings apart from `initial_time_fraction`. It then reports modified − standard (negative = improvement) for:
-
-- SW1 to the two-moons reference at 1, 2, 5, and 20 Euler steps
-- paired endpoint RMSE to the 1-RF teacher (200 Euler steps) from the same starts
-- straightness S on the same 100-step Euler grid for both models
-
-The results and evaluation settings are saved to `toy_2d/runs/metrics/initial_time.json`. Train and evaluate both 2-RF variants in the same Python environment.
-
-To check the comparison across training seeds, run:
-
-```bash
-python -m toy_2d.seed_sweep
-```
-
-This trains both variants with five paired seed pairs, (42, 43), (1, 2), (3, 4), (5, 6), and (7, 8), on the same reflow pairs. It checks that (42, 43) reproduces `initial_time.json`, then reports the mean, standard deviation, range, and number of improved seeds for each metric change. Results are saved to `toy_2d/runs/metrics/initial_time_seeds.json`.
-
-### Contributions
-
-- **Berkay Aydin:** data generation (`make_data.py`), velocity model and training objective (`rectified_flow.py`), Euler sampler (`euler.py`), 1-RF baseline (`train_1rf.py`), and the `t=0` training option (`initial_time_fraction`, `--initial-time-fraction`, `--output`).
-- **Elif Kanik:** 1-RF checkpoint check (`check_1rf.py`), reflow pairs and 2-RF training (`train_2rf.py`), SW1 and straightness evaluation (`eval_sw1.py`, `eval_straightness.py`), figures (`make_figures.py`), and the initial-time comparison and seed sweep (`eval_initial_time.py`, `seed_sweep.py`).
