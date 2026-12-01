@@ -62,3 +62,17 @@ Evaluate the original checkpoint and both fine-tunes at one Euler step with the 
 H3 is **Supported** if FID(b) is lower than FID(a) on both noise seeds, **Partial** if it is lower on one, and **Not supported** if it is lower on neither. An exact tie is not an improvement. Use the original checkpoint for context. This comparison uses one fine-tune per condition, so agreement across the two noise seeds provides limited evidence about transfer.
 
 ## Changes after registration
+
+### Approved H3 budget
+
+The confirmatory two-moons sweep selected `f*=0.75` at one Euler step. The two CIFAR-10 conditions are standard uniform sampling and 75% allocation to logical time zero, with 96 of 128 positions assigned native time `0.001` per allocated batch. [Two-moons results](../../results/allocation_sweep/summary.md#best-fraction-by-mean-sw1)
+
+| Item | Approved setting |
+| --- | --- |
+| Hardware | One NVIDIA GeForce RTX 4090 Laptop GPU in WSL2 |
+| Shared reflow cache | 8,192 ordered pairs from the released undistilled 2-RF EMA using 20 Euler steps, generation batch size 16, Gaussian seed 42 |
+| Fine-tuning | 2,000 optimizer updates per condition, batch size 128, minibatch order seed 43, time seed 44, dropout seed 45 |
+| Learning rate | Adam base rate `2e-4`, with the registered 5,000-update linear warmup. The first update uses `0` and the final update uses `7.996e-5` under the official zero-based schedule. |
+| One-step evaluation | 10,000 images per checkpoint per seed, using the original checkpoint and both final EMAs, with shared Gaussian starts within each of seeds 3101 and 3102 |
+
+The budget was set after the batch-128 timing pilot and before the final fine-tunes. [Timing pilot](../../results/allocation_sweep/cifar_timing.md)
