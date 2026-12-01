@@ -1,0 +1,71 @@
+{
+  "label": "timing_pilot",
+  "fraction": 0.75,
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "gpu": "NVIDIA GeForce RTX 4090 Laptop GPU",
+  "torch": "2.10.0+cu126",
+  "torch_cuda": "12.6",
+  "warmup_per_stage": 1,
+  "checkpoint": {
+    "path": "/home/aydinberkay/projects/RectifiedFlow/ImageGeneration/logs/2_rectified_flow/checkpoints/checkpoint_6.pth",
+    "sha256": "5236ba9b681a81745f248bbc06506b29fd086dbcca6f159a3e859fbeb8ce36c1",
+    "step": 300001
+  },
+  "stats": {
+    "path": "/home/aydinberkay/projects/RectifiedFlow/ImageGeneration/assets/stats/cifar10_stats.npz",
+    "sha256": "6cf5b3e232ae7c62bff94c78345476806be7ecff8b8ce67a4c9ddee0fb9d612b"
+  },
+  "optimizer": {
+    "beta1": 0.9,
+    "eps": 1e-08,
+    "grad_clip": 1.0,
+    "lr": 0.0002,
+    "optimizer": "Adam",
+    "warmup": 5000,
+    "weight_decay": 0.0,
+    "beta2": 0.999
+  },
+  "ema_decay": 0.9999,
+  "train_seeds": {
+    "order": 43,
+    "time": 44,
+    "dropout": 45
+  },
+  "reflow": {
+    "pairs": 16,
+    "seconds": 1.461438391999991,
+    "pairs_per_second": 10.948118023712148,
+    "batch_size": 16,
+    "euler_steps": 20,
+    "seed": 42
+  },
+  "fine_tuning": [
+    {
+      "updates": 2,
+      "seconds": 0.5456779160000451,
+      "updates_per_second": 3.6651657348725006,
+      "fraction": 0.0,
+      "batch_size": 4,
+      "t0_count": 0
+    },
+    {
+      "updates": 2,
+      "seconds": 0.4365141680000306,
+      "updates_per_second": 4.581752773714918,
+      "fraction": 0.75,
+      "batch_size": 4,
+      "t0_count": 3
+    }
+  ],
+  "one_step_features": {
+    "images": 16,
+    "seconds": 0.6824989890000097,
+    "images_per_second": 23.44325817015939,
+    "batch_size": 16,
+    "euler_steps": 1,
+    "noise_seed": 3101,
+    "tensorflow": "2.15.1",
+    "feature_device": "CPU",
+    "feature_model": "https://tfhub.dev/tensorflow/tfgan/eval/inception/1"
+  }
+}
