@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import torch
 
-from experiments.allocation_sweep import evaluate
+from experiments.allocation_sweep import analyze, evaluate
 from toy_2d.euler import sample_euler
 
 
@@ -67,3 +67,50 @@ def test_csv_product_missing_checkpoint_and_determinism(tmp_path, monkeypatch):
     with pytest.raises(FileNotFoundError, match="frac-0.25/seed-2002/checkpoint.pt"):
         evaluate.evaluate(tmp_path, output, "smoke", "cpu", evaluate.STEPS, fractions, seeds)
     assert output.read_bytes() == first_bytes
+
+
+def test_bootstrap():
+    differences = np.arange(-5, 5, dtype=float)
+    interval = analyze.bootstrap(differences)
+    assert interval == analyze.bootstrap(differences)
+    assert interval[0] < differences.mean() < interval[1]
+
+
+@pytest.mark.parametrize(("name", "ci", "means", "expected"), [
+    ("Pilot replication", [-2, -1], [], "Replicated"),
+    ("Pilot replication", [-2, 0], [], "Not replicated"),
+    ("H1", [-2, -1], [5, 4, 3, 2, 1], "Supported"),
+    ("H1", [-2, -1], [5, 4, 3, 3, 1], "Partial"),
+    ("H1", [-2, 0], [5, 4, 3, 2, 1], "Not supported"),
+    ("H1", [1, 2], [5, 4, 3, 2, 1], "Not supported"),
+    ("H2", [1, 2], [], "Supported"),
+    ("H2", [-2, -1], [], "Rejected"),
+    ("H2", [0, 1], [], "Not supported (inconclusive)"),
+])
+def test_decisions(name, ci, means, expected):
+    assert analyze.decision(name, ci, means) == expected
+
+
+
+def test_confirmatory_plots_from_synthetic_fixture(tmp_path):
+    fractions, seeds, steps = evaluate.FRACTIONS, evaluate.SEEDS, evaluate.STEPS
+    keys = list(itertools.product(fractions, seeds, steps))
+    data = {(f, seed, step): (2 - f if step == 1 else 1 + f, .5)
+            for f, seed, step in keys}
+    summary = analyze.summarize(data, "confirmatory", fractions, seeds, steps)
+    assert summary["comparisons"]["H1"]["decision"] == "Supported"
+    assert summary["comparisons"]["H2"]["decision"] == "Supported"
+    assert summary["best"][1]["fraction"] == 1.
+    points = np.zeros((200, 2))
+    extra = dict(reference=points, times=evaluate.TIMES)
+    for f in fractions:
+        for seed in seeds:
+            extra[f"velocity_{f:.2f}_{seed}"] = np.arange(4)
+    extra[f"endpoints_0.00_{seeds[0]}"] = points
+    extra[f"endpoints_1.00_{seeds[0]}"] = points
+    analyze.plot(tmp_path, data, summary, fractions, seeds, steps, extra)
+    analyze.write_summary(tmp_path, summary)
+    assert {p.name for p in tmp_path.iterdir()} == {
+        "fig_main.png", "fig_paired.png", "fig_scatter.png", "fig_velocity.png",
+        "summary.md", "summary.json",
+    }
