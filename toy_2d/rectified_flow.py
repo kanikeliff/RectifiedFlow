@@ -37,6 +37,8 @@ def fit_velocity(
 
     initial_count = int(batch_size * initial_time_fraction)
     generator = torch.Generator().manual_seed(seed)
+    device = next(model.parameters()).device
+    x0, x1 = x0.to(device), x1.to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     model.train()
     losses = []
@@ -48,8 +50,9 @@ def fit_velocity(
         # Draw all times first so paired runs use the same random stream.
         t[:initial_count] = 0.0
 
+        indices = indices.to(device)
         optimizer.zero_grad()
-        loss = velocity_loss(model, x0[indices], x1[indices], t)
+        loss = velocity_loss(model, x0[indices], x1[indices], t.to(device))
         loss.backward()
         optimizer.step()
         losses.append(loss.item())
